@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import type { JobSpec, ResumeScreening } from '../../types'
 
@@ -32,16 +32,27 @@ export default function JobScreenerPage() {
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
 
-  const fetchData = useCallback(async () => {
+  async function fetchData() {
     const [jobRes, screenRes] = await Promise.all([
       fetch(`/api/jobs/${jobId}`),
       fetch(`/api/jobs/${jobId}/screenings`),
     ])
     if (jobRes.ok) setJob(await jobRes.json())
     if (screenRes.ok) setScreenings(await screenRes.json())
-  }, [jobId])
+  }
 
-  useEffect(() => { fetchData() }, [fetchData])
+  useEffect(() => {
+    let active = true
+    Promise.all([
+      fetch(`/api/jobs/${jobId}`),
+      fetch(`/api/jobs/${jobId}/screenings`),
+    ]).then(async ([jobRes, screenRes]) => {
+      if (!active) return
+      if (jobRes.ok) setJob(await jobRes.json())
+      if (screenRes.ok) setScreenings(await screenRes.json())
+    })
+    return () => { active = false }
+  }, [jobId])
 
   async function handleScreen() {
     if (!file || !candidateName.trim()) return
