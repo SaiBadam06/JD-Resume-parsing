@@ -37,11 +37,53 @@ CREATE INDEX IF NOT EXISTS idx_screenings_cache
 CREATE INDEX IF NOT EXISTS idx_screenings_job
   ON resume_screenings (job_spec_id, created_at DESC);
 
--- RLS: disable for now (service role key used server-side only)
-ALTER TABLE job_specs DISABLE ROW LEVEL SECURITY;
-ALTER TABLE resume_screenings DISABLE ROW LEVEL SECURITY;
+-- RLS: enabled on both tables
+-- Service role key (used server-side) bypasses RLS automatically.
+-- No policies for anon/authenticated = deny all public access.
+ALTER TABLE job_specs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE resume_screenings ENABLE ROW LEVEL SECURITY;
 
--- Storage bucket for resumes
+-- Explicit policies for service_role (redundant but documents intent)
+CREATE POLICY "service_role_all_job_specs"
+  ON job_specs
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+CREATE POLICY "service_role_all_resume_screenings"
+  ON resume_screenings
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+-- Storage bucket for resumes (private)
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('resumes', 'resumes', false)
 ON CONFLICT DO NOTHING;
+
+-- Storage RLS policies: only service_role can upload and read
+CREATE POLICY "service_role_upload_resumes"
+  ON storage.objects
+  FOR INSERT
+  TO service_role
+  WITH CHECK (bucket_id = 'resumes');
+
+CREATE POLICY "service_role_read_resumes"
+  ON storage.objects
+  FOR SELECT
+  TO service_role
+  USING (bucket_id = 'resumes');
+
+CREATE POLICY "service_role_update_resumes"
+  ON storage.objects
+  FOR UPDATE
+  TO service_role
+  USING (bucket_id = 'resumes');
+
+CREATE POLICY "service_role_delete_resumes"
+  ON storage.objects
+  FOR DELETE
+  TO service_role
+  USING (bucket_id = 'resumes');
