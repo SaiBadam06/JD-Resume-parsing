@@ -1,5 +1,7 @@
 import mammoth from 'mammoth'
-import pdfParse from 'pdf-parse'
+// ponytail: require() avoids moduleResolution:bundler conflict with pdf-parse's export= syntax
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const pdfParse = require('pdf-parse') as (b: Buffer) => Promise<{ text: string }>
 
 export async function extractText(buffer: Buffer, filename: string): Promise<string> {
   const ext = filename.split('.').pop()?.toLowerCase()
