@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'crypto'
 import { extractText } from '../../lib/extract-text'
-import { scoreResume } from '../../lib/gemini'
+import { parseResume, scoreResume } from '../../lib/gemini'
+import { fetchGithubRepos } from '../../lib/github'
 import { supabase } from '../../lib/supabase'
-import type { JobSpec, ParsedSpec } from '../../types'
+import type { ParsedSpec, ResumeAnalysis } from '../../types'
 
 export async function POST(req: NextRequest) {
   const formData = await req.formData()
   const file = formData.get('file') as File | null
   const job_spec_id = formData.get('job_spec_id') as string | null
-  const candidate_name = (formData.get('candidate_name') as string) || 'Unknown'
 
   if (!file || !job_spec_id) {
     return NextResponse.json({ error: 'file and job_spec_id are required' }, { status: 400 })
@@ -26,7 +26,8 @@ export async function POST(req: NextRequest) {
     .eq('resume_hash', resume_hash)
     .single()
 
-  if (cached) {
+  // Rows from before structured parsing lack analysis — fall through and re-screen those
+  if (cached?.analysis) {
     return NextResponse.json({ ...cached, cached: true })
   }
 
@@ -41,23 +42,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Job spec not found' }, { status: 404 })
   }
 
-  // Extract text from resume
-  const resumeText = await extractText(buffer, file.name)
-
-  // Build spec object for Gemini (omit DB-only fields)
-  const spec: ParsedSpec = {
-    title: (jobSpec as JobSpec).title,
-    required_skills: (jobSpec as JobSpec).required_skills,
-    nice_to_have: (jobSpec as JobSpec).nice_to_have,
-    years_exp: (jobSpec as JobSpec).years_exp,
-    education: (jobSpec as JobSpec).education,
-    work_type: (jobSpec as JobSpec).work_type,
-    employment_type: (jobSpec as JobSpec).employment_type,
-    location: (jobSpec as JobSpec).location,
+  let resumeText: string
+  try {
+    resumeText = await extractText(buffer, file.name)
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 422 })
   }
 
-  // Score resume
-  const result = await scoreResume(spec, resumeText)
+  const { title, required_skills, nice_to_have, years_exp, education, work_type, employment_type, location } =
+    jobSpec as ParsedSpec
+  const spec: ParsedSpec = { title, required_skills, nice_to_have, years_exp, education, work_type, employment_type, location }
+
+  // Parse resume → verify GitHub links → score with all evidence
+  const parsed = await parseResume(resumeText)
+  const github_repos = await fetchGithubRepos(resumeText, parsed.github_urls)
+  const result = await scoreResume(spec, resumeText, parsed, github_repos)
+  const analysis: ResumeAnalysis = {
+    parsed_resume: parsed,
+    github_repos,
+    score_breakdown: result.score_breakdown ?? [],
+    requirement_matches: result.requirement_matches ?? [],
+  }
 
   // Upload file to Supabase Storage
   const ext = file.name.split('.').pop() || 'bin'
@@ -70,20 +75,20 @@ export async function POST(req: NextRequest) {
     ? ''
     : supabase.storage.from('resumes').getPublicUrl(storagePath).data.publicUrl
 
-  // Save screening result
-  const { data: saved, error: saveError } = await supabase
-    .from('resume_screenings')
-    .insert({
-      job_spec_id,
-      candidate_name,
-      resume_url,
-      resume_hash,
-      score: result.score,
-      reason: result.reason,
-      eligibility: result.eligibility,
-    })
-    .select()
-    .single()
+  // Save screening result (update in place when upgrading a pre-analysis cached row)
+  const row = {
+    job_spec_id,
+    candidate_name: result.candidate_name,
+    resume_url,
+    resume_hash,
+    score: result.score,
+    reason: result.reason,
+    eligibility: result.eligibility,
+    analysis,
+  }
+  const { data: saved, error: saveError } = cached
+    ? await supabase.from('resume_screenings').update(row).eq('id', cached.id).select().single()
+    : await supabase.from('resume_screenings').insert(row).select().single()
 
   if (saveError) {
     return NextResponse.json({ error: saveError.message }, { status: 500 })

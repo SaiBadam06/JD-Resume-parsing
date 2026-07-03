@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Brand color system — matches Opelsoft Dashboard */
+  --color-primary: oklch(0.55 0.22 255);
+  --color-primary-foreground: oklch(0.985 0 0);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.145 0 0);
+
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.145 0 0);
+
+  --color-muted: oklch(0.968 0 0);
+  --color-muted-foreground: oklch(0.52 0 0);
+
+  --color-accent: oklch(0.94 0.045 255);
+  --color-accent-foreground: oklch(0.45 0.18 255);
+
+  --color-border: oklch(0.915 0 0);
+
+  --color-destructive: oklch(0.58 0.24 27);
+  --color-success: oklch(0.66 0.18 150);
+  --color-success-foreground: oklch(0.985 0 0);
+  --color-warning: oklch(0.8 0.17 78);
+  --color-warning-foreground: oklch(0.28 0.06 78);
+
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: oklch(1 0 0);
+  color: oklch(0.145 0 0);
 }

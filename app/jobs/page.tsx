@@ -28,38 +28,42 @@ export default async function JobsPage() {
   const counts = await getScreeningCounts(jobs.map((j) => j.id))
 
   return (
-    <div>
+    <div className="max-w-3xl">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Job Descriptions</h1>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Job Descriptions</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{jobs.length} job{jobs.length !== 1 ? 's' : ''} parsed</p>
+        </div>
         <Link
           href="/jobs/new"
-          className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 text-sm font-medium"
+          className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/80 text-sm font-medium transition-all"
         >
           + Parse New JD
         </Link>
       </div>
 
       {jobs.length === 0 ? (
-        <div className="text-center py-16 text-gray-500">
-          <p className="mb-4">No job descriptions yet.</p>
-          <Link href="/jobs/new" className="text-indigo-600 hover:underline">
+        <div className="rounded-xl ring-1 ring-foreground/10 bg-card p-16 text-center">
+          <p className="text-muted-foreground mb-3 text-sm">No job descriptions yet.</p>
+          <Link href="/jobs/new" className="text-primary hover:underline text-sm font-medium">
             Parse your first JD →
           </Link>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {jobs.map((job) => (
             <Link
               key={job.id}
               href={`/jobs/${job.id}`}
-              className="block bg-white border border-gray-200 rounded-lg px-5 py-4 hover:border-indigo-400 hover:shadow-sm transition-all"
+              className="flex items-center justify-between rounded-xl ring-1 ring-foreground/10 bg-card px-5 py-4 hover:ring-primary/40 hover:shadow-sm transition-all"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-gray-900">{job.title}</span>
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <span>{counts[job.id] ?? 0} screened</span>
-                  <span>{new Date(job.created_at).toLocaleDateString()}</span>
-                </div>
+              <span className="font-medium text-card-foreground text-sm">{job.title}</span>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <span className="font-semibold text-foreground">{counts[job.id] ?? 0}</span>
+                  &nbsp;screened
+                </span>
+                <span>{new Date(job.created_at).toLocaleDateString()}</span>
               </div>
             </Link>
           ))}

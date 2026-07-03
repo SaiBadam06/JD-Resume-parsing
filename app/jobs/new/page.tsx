@@ -36,33 +36,36 @@ export default function NewJobPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-bold mb-6">Parse Job Description</h1>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Parse Job Description</h1>
+        <p className="text-sm text-muted-foreground mt-0.5">Paste a raw JD — AI will extract the structured spec</p>
+      </div>
 
-      <div className="bg-white border border-gray-200 rounded-lg p-6 mb-6">
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Paste the job description paragraph from the recruiter or vendor
+      <div className="rounded-xl ring-1 ring-foreground/10 bg-card p-6 mb-4">
+        <label className="block text-sm font-medium text-card-foreground mb-2">
+          Job description
         </label>
         <textarea
-          className="w-full border border-gray-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          className="w-full rounded-lg border border-border bg-transparent px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary resize-none transition-all"
           rows={8}
           placeholder="e.g. We are looking for a Senior React developer with 3+ years of experience in TypeScript and GraphQL. The role is remote, full-time, based in the US..."
           value={jdText}
           onChange={(e) => setJdText(e.target.value)}
         />
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
         <button
           onClick={handleParse}
           disabled={loading || !jdText.trim()}
-          className="mt-3 bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+          className="mt-3 bg-primary text-primary-foreground px-5 py-2 rounded-lg hover:bg-primary/80 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-all"
         >
           {loading ? 'Parsing...' : 'Parse JD'}
         </button>
       </div>
 
       {parsed && (
-        <div className="bg-white border border-gray-200 rounded-lg p-6">
-          <h2 className="text-lg font-semibold mb-4">Parsed Spec</h2>
-          <dl className="space-y-3 text-sm">
+        <div className="rounded-xl ring-1 ring-foreground/10 bg-card p-6">
+          <h2 className="text-base font-semibold text-card-foreground mb-4">Parsed Spec</h2>
+          <dl className="space-y-2.5 text-sm">
             <Row label="Title" value={parsed.title} />
             <Row label="Required Skills" value={parsed.required_skills?.join(', ') || '—'} />
             <Row label="Nice-to-have" value={parsed.nice_to_have?.join(', ') || '—'} />
@@ -74,7 +77,7 @@ export default function NewJobPage() {
           </dl>
           <button
             onClick={() => router.push(`/jobs/${parsed.id}`)}
-            className="mt-6 bg-indigo-600 text-white px-5 py-2 rounded-lg hover:bg-indigo-700 text-sm font-medium"
+            className="mt-6 bg-primary text-primary-foreground px-5 py-2 rounded-lg hover:bg-primary/80 text-sm font-medium transition-all"
           >
             Screen Resumes →
           </button>
@@ -87,8 +90,8 @@ export default function NewJobPage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-3">
-      <dt className="w-36 flex-shrink-0 text-gray-500">{label}</dt>
-      <dd className="text-gray-900">{value}</dd>
+      <dt className="w-36 shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="text-foreground font-medium">{value}</dd>
     </div>
   )
 }
